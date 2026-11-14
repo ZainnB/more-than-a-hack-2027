@@ -43,8 +43,13 @@ def cache_path(game=GAME, folder=None):
     return os.path.join(folder or os.path.join(HERE, "cache"), CACHE_NAME.format(game))
 
 
-def extract(game=GAME, data_dir=None, apply_correction=True):
-    """Same output shape as exp01's extract(), with keeper-corrected team assignment."""
+def extract(game=GAME, data_dir=None, apply_correction=True, ball_fill=None):
+    """Same output shape as exp01's extract(), with keeper-corrected team assignment.
+
+    `ball_fill` (n_frames, 2), normalised like the ATD and NaN where absent, supplies the ball on
+    frames where the ATD has none (exp10: the broadcast recording's ball). Default None leaves
+    the output unchanged.
+    """
     meta_path, raw_path = require(["atd_meta", "atd_raw"], game, data_dir)
     n_frames = source_frames("tactical", game)
     length, width = GAMES[game]["pitch"]
@@ -73,6 +78,8 @@ def extract(game=GAME, data_dir=None, apply_correction=True):
             [t for _s, _x, _y, t in positions], [])
         n_corrected += len(changed)
 
+        if ball_xy is None and ball_fill is not None and not np.isnan(ball_fill[frame, 0]):
+            ball_xy = (float(ball_fill[frame, 0]), float(ball_fill[frame, 1]))
         if ball_xy is None:
             continue
         ball[frame, 0], ball[frame, 1] = ball_xy

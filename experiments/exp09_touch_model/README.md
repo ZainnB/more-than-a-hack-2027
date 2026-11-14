@@ -90,3 +90,28 @@ a report only:
 Choosing among those rows by these scores would be selection on the match (lesson 0f). A
 stricter setting has to be justified by the convention (how short an official possession can be),
 not by the table.
+
+## The blind watch (2026-11-12): the extra switches are mostly phantom touches
+
+`validation/touchwatch.py` drew 58 moments from the four windows: 30 where exp09 switches and the
+hand labels do not, plus unmarked controls. They were watched blind against the tactical video.
+
+| kind | n | watcher saw a change | exp09 right | hand labels right |
+|---|---|---|---|---|
+| disputed (exp09 switches, labels do not) | 30 | 6 (1 unclear) | 3 | 23 |
+| agreed (both switch) | 8 | 4 | 3 | 3 |
+| missing (labels switch, exp09 does not) | 8 | 4 | 4 | 3 |
+| quiet (neither switches) | 12 | 2 | 10 | 10 |
+
+- 23 of 30 disputed switches had no change of possession. Even where one happened, exp09 had the
+  right team only 3 times. Its extra switches are mostly presser-near-the-ball false positives,
+  not one-touch interceptions. Recurring causes: a keeper's pass to a teammate, and duels that
+  the ball came out of on the same side.
+- The quiet controls came back 10/12 "no", so the watching was not over-calling.
+- Only 4 of 8 agreed rows were confirmed within ±1 s. The hand labels' boundary timing is loose,
+  which is a noise floor on every window score.
+
+Verdict: exp09 does not ship; exp08 stays the submission. On IDSSE the model found more real
+touches, but the extra switches it makes on our tracking are not real. Its weakest slice on IDSSE
+(both teams within 1.5 m, AUC 0.77) is where it fails on the match. The information that would
+separate a touch from a near-miss is not in the smoothed 2D tracking.

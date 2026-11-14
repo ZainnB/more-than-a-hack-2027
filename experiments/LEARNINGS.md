@@ -25,6 +25,7 @@ getting harder and more correct, not the models getting worse.
 | exp04 a priori (match-tuned values removed) | 0.485 | 16 | 0.410 | 0.328–0.498 | 0.786 | 314 |
 | exp06: tuned on IDSSE | 0.507 | 13 | 0.462 | 0.384–0.550 | 0.818 | 307 |
 | **exp08: + dead-ball classifier + whistle** | 0.503 | 14 | **0.483** | 0.403–0.573 | **0.837** | 325 |
+| exp10: + broadcast ball fill (no window frame changes) | 0.503 | 14 | 0.483 | 0.403–0.573 | 0.837 | 332 |
 
 From exp06 on, every value is chosen on external data (IDSSE) or a priori, never by scoring the
 match; the match is scored only to report. Two exceptions are flagged where they happen: exp08's
@@ -36,6 +37,25 @@ provisional; the evidence that exp06 and exp08 are real gains is that they hold 
 they never saw, not these columns.
 
 ---
+
+## 0i. The external convention can be matched from a second external source
+
+IDSSE's flags change hands on any touch; the organisers' labels do not. Relabelling IDSSE to
+"a possession counts only if its team plays the ball" brings its rhythm to the organisers' (8.4 to
+5.4 possessions per live minute, median 3.7 s to 7.0 s). Which variant to use was decided by
+SkillCorner's own team possessions, defined by the provider, not by matching our public window.
+The re-tune it produced was still not adopted: it cleared the bar on SkillCorner (20/20) but not
+on IDSSE, and on the match it merged away the short possessions SkillCorner says it keeps.
+**Two external datasets agreeing is not the same as the match agreeing.** exp09 and exp10 both
+won outside and failed to transfer in the same place: short, contested possessions.
+
+## 0h. A simulator that reveals the truth prices a fill too high
+
+The broadcast ball looked worth +0.020 because the simulator revealed the exact ball wherever the
+fill would land. Measured at the edges of the real fills, 10% were 8 m or more out. An edge
+check (does the filled stretch join the tactical ball?) and simulated errors of the measured size
+brought it to +0.012, still real on IDSSE. Lesson 0g again: check the simulated input against the
+real one every time something new enters the simulator.
 
 ## 0g. Simulate the data you have, then check the simulation against it
 
