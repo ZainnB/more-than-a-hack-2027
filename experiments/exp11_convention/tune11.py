@@ -1,8 +1,8 @@
 """Re-tune the possession layer for the organisers' convention, with the broadcast ball fill simulated.
 
-    python experiments/exp10_convention/tune10.py            # first grid, ~3 min on 8 workers
-    python experiments/exp10_convention/tune10.py --grid ext   # past the first grid's edges
-    python experiments/exp10_convention/tune10.py --report   # re-read results/grid_base.csv
+    python experiments/exp11_convention/tune11.py            # first grid, ~3 min on 8 workers
+    python experiments/exp11_convention/tune11.py --grid ext   # past the first grid's edges
+    python experiments/exp11_convention/tune11.py --report   # re-read results/grid_base.csv
 
 Targets (both are "controlled possession": a team keeps the ball through passes and loose balls,
 and loses it only when the other team plays it):
@@ -29,7 +29,7 @@ version revealed the exact ball, and priced the fill at +0.020 where the match s
 unfilled ball, as in run.py. SkillCorner already misses the ball on only 5% of possession frames,
 so extra in-play gaps are added to reach the filled ATD's level (16% x 0.59 = 9.4%).
 
-Adoption rule, written before the grid was run (PLAN.md protocol, extended to two targets):
+Adoption rule, written before the grid was run (exp06's protocol, extended to two targets):
   For each held-out match of either dataset, the configuration is chosen on all the other
   matches by the mean of (sc spellF1, mid spellF1). It is adopted over exp08's values only if the
   held-out gain is positive on BOTH targets and larger than twice its standard error on each.

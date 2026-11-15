@@ -1,12 +1,12 @@
 """SkillCorner open data (A-League 2024/25, MIT) as scenes the exp04 pipeline and scorer run on.
 
-    python experiments/exp10_convention/skillcorner.py          # build every scene, print stats
+    python experiments/exp11_convention/skillcorner.py          # build every scene, print stats
 
 Why this dataset: it is broadcast tracking -- players extrapolated off screen, ball missing about
 40% of the time -- which is the closest public match to our ATD, and its possession labels come
 from the provider, not from us. SkillCorner's player possessions require control (a player in
 possession), and its team possessions are runs of them by one team: about 3.5 per live minute,
-against 3.4 implied by the organisers' convention and 8.4 for IDSSE's flags (LEARNINGS 0e).
+against 3.4 implied by the organisers' convention and 8.4 for IDSSE's flags.
 
 Ground truth, at the provider's 10 fps and then upsampled to 25:
   - a team possession runs from the start of its first player possession to the start of the

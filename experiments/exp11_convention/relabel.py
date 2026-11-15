@@ -2,7 +2,7 @@
 
 CHALLENGE.md: a change of possession needs controlled possession; a simple touch, a deflection,
 or an aerial duel won without subsequent control does not count. IDSSE's flags change hands on
-any touch, about twice as often as the organisers' labels (LEARNINGS 0e).
+any touch, about twice as often as the organisers' labels (exp06).
 
 A flag possession survives here only if its team has a ball action in the DFL event log inside it
 (+-PAD frames, the log is hand-timed). A possession that fails is given to the team that had the
@@ -13,7 +13,7 @@ half or after a stoppage, to the next team that keeps one.
   STRICT  pass, cross, shot, ball claim
 
 TacklingGame is in neither: winning a duel is not control. MID is the one used: its rhythm
-matches SkillCorner's provider-defined possessions (tune10.py docstring).
+matches SkillCorner's provider-defined possessions (tune11.py docstring).
 """
 
 import os

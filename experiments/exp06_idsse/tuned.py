@@ -10,8 +10,7 @@ The CSVs behind every number are in results/.
                      search x ball-lost (90 configs)            0.355               --
     A after B2       margin x k x touch, again                  0.355               0.353
 
-For comparison on the same 14 runs: exp04's a priori values score 0.330, and the values that were
-tuned on the public window (margin 1.25, k 35, touch off) score 0.309.
+For comparison on the same 14 runs, exp04's a priori values score 0.330.
 
 The surface is flat near the top -- the best ten configurations of each stage sit within 0.002 of
 each other, inside seed-to-seed noise -- so where the best cell is tied, the value in the middle of

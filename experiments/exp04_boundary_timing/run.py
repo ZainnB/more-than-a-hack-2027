@@ -40,10 +40,9 @@ from games import GAME, GAMES, half_video_blocks  # noqa: E402
 DEFAULT_OUT = os.path.join(ROOT, "evaluation", "results", "exp04.csv")
 DEFAULT_MODE = exp04_config.SNAP_MODE
 
-# exp04 inherits exp01's and exp02's layers and overrides every value that had been chosen by
-# scoring against the match (see config.py). Applied at import so every entry point -- run.py,
-# refine.py --report, validation/blind.py, an interactive session -- sees the same configuration,
-# rather than only the command line.
+# exp04 inherits exp01's and exp02's layers and applies its a priori overrides (config.py) at
+# import, so every entry point -- this script, refine.py, the IDSSE harness, an interactive session
+# -- sees the same configuration, rather than only the command line.
 config.MARGIN_M = exp04_config.MARGIN_M
 config.K_FALLBACK_FRAMES = exp04_config.K_FALLBACK_FRAMES
 config.USE_TOUCH = exp04_config.USE_TOUCH

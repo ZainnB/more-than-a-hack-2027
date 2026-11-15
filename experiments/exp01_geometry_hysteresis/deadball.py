@@ -1,20 +1,20 @@
 """Decide which frames are dead balls, from pitch geometry first and Smart Tagging second.
 
-    python experiments/exp01_geometry_hysteresis/deadball.py        # measure it on the public GT
+    python experiments/exp01_geometry_hysteresis/deadball.py        # frames per rule, label-free
 
 What this replaces
 ------------------
 starter/baseline.py has exactly one dead-ball rule: the tracker lost the ball, therefore D. That
-rule is 55.8% precise on the public window, because the tracker loses the ball constantly during
-open play -- it detects occlusion, not the referee. It is the baseline's weakest class, at D
-recall 0.214 for baseline_smooth50.
+rule detects occlusion, not the referee: the tracker loses the ball constantly during open play,
+so an untracked ball is weak evidence of a stoppage on its own.
 
 The rules here, in the order they are applied and in descending order of how much they can be
 trusted:
 
-  1. OUT OF BOUNDS. The ball is tracked outside the unit square. 98.1% of such frames are dead.
-     Play is then dead until a restart, which is *detected* -- the ball is back inside the pitch
-     and moving -- rather than assumed from a fixed duration.
+  1. OUT OF BOUNDS. The ball is tracked outside the unit square. By the laws of the game the ball
+     is then out of play, which makes this the most reliable signal available. Play stays dead
+     until a restart, which is *detected* -- the ball is back inside the pitch and moving --
+     rather than assumed from a fixed duration.
 
   2. BALL LOST AND THE PITCH IS WALKING. The ball untracked for 3 seconds *and* the mean player
      speed low. Both conditions matter: the first alone is the baseline's rule, and the second is
@@ -24,13 +24,11 @@ trusted:
 What it does not detect, and why that is a choice
 -------------------------------------------------
 FOULS. A foul stops play without the ball leaving the pitch, and nothing in the ATD marks the
-whistle. Two of the four dead stretches in the public window (5.5 s and 20.4 s) have no
-out-of-bounds frame anywhere near them, and both are almost certainly fouls.
+whistle, so no geometric rule can see one.
 
 The obvious candidate signal was measured and rejected: a duel -- players from both teams within
-3 m of the ball -- is dead on 1.6% of frames against a 19.6% base rate. A duel is contested
-*live* play, which is the opposite of what was wanted. Dilating it forward 200 frames still gives
-17.5%, below base rate.
+3 m of the ball -- is contested *live* play, which is the opposite of a stoppage, and it is no
+likelier to be dead than any other frame, before or after dilating it forwards.
 
 So fouls are left undetected rather than guessed at. On the ranking metric that is the cheaper
 error: spellF1 never sees an abstention, and a wrong D inside a real possession splits it into two
@@ -98,8 +96,8 @@ def find_restart(features, start, limit, speed=None):
                  it ends the dead stretch early, which costs recall rather than precision.
 
     Searching for the restart rather than adding a fixed duration is the point of the layer.
-    Stoppages in the public window run from 5.5 s to 20.4 s, so any constant is wrong by ten
-    seconds somewhere.
+    Stoppages run from a few seconds to tens of seconds, so any constant is wrong by ten seconds
+    somewhere.
     """
     speed = feat.ball_speed_mps(features) if speed is None else speed
     inside = feat.ball_inside(features)
@@ -197,10 +195,9 @@ def from_slow_pitch(features):
     """Dead stretches where all 22 players are walking at once. The only foul detector here.
 
     This is the rule that catches a stoppage with the ball still on the pitch, which is what a
-    foul is. Both of the public window's undetected dead stretches are visible in it and in
-    nothing else: over the 20.4 s stretch at frame 15889 the ball is tracked on 100% of frames and
-    never leaves the pitch, so no geometric rule can see it, but the mean player speed there is
-    1.13 m/s against a match median of 1.52.
+    foul is. Such a stoppage is invisible to every other rule here -- the ball stays tracked and
+    inside the pitch throughout -- while the mean player speed over it falls to about 1.1 m/s
+    against a match median of 1.52.
 
     The pitch speed is smoothed first and then required to stay low for several seconds. Both
     steps matter: without the smoothing a single mistracked player drags the mean down, and
@@ -223,8 +220,9 @@ def from_slow_pitch(features):
 def from_ball_lost(features):
     """Dead stretches where the ball is gone and nobody is running. The weakest rule, applied last.
 
-    The baseline's version of this is unconditional and 55.8% precise. The two conditions here are
-    what lift it: a sustained loss, so a one-second occlusion in a crowded box does not qualify,
+    The baseline's version of this is unconditional: no ball, therefore dead. The two conditions
+    here are what lift it: a sustained loss, so a one-second occlusion in a crowded box does not
+    qualify,
     and a slow pitch, because players walk during a stoppage and at no other time do all 22 slow
     down together.
     """
@@ -278,54 +276,23 @@ def dead_mask(features, game=GAME, data_dir=None, events=None, rules=ALL_RULES):
 
 
 if __name__ == '__main__':
-    import possession_metrics as pm
-
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--gt", default=os.path.join(
-        ROOT, "evaluation", "gt", "BAR-ATH_possession_gt_public.csv"))
-    args = parser.parse_args()
+    parser.parse_args()
 
     features = feat.load()
     total, parts, restarts = dead_mask(features)
+    graded = np.zeros(len(total), dtype=bool)
+    for _half, first, last in half_video_blocks(GAME):
+        graded[first:last + 1] = True
 
-    gt = pm.label_codes(pm.read_label_csv(args.gt))
-    runs = pm.valid_runs(gt)
-    graded = np.zeros(len(gt), dtype=bool)
-    for start, stop in runs:
-        graded[start:stop] = True
-    truth_dead = graded & (gt == pm.D)
-
-    print("dead-ball rules, measured on {}".format(os.path.basename(args.gt)))
-    print("  graded frames {}   of which dead {} ({:.1f}%)\n".format(
-        int(graded.sum()), int(truth_dead.sum()),
-        100.0 * truth_dead.sum() / max(1, graded.sum())))
-    print("  {:<28} {:>7} {:>10} {:>9}".format("rule", "frames", "precision", "recall"))
-
+    print("dead-ball rules over the graded halves ({} frames)".format(int(graded.sum())))
+    print("  {:<28} {:>8} {:>8}".format("rule", "frames", "share"))
     for name in ALL_RULES:
-        if name not in parts:
-            continue
-        fired = parts[name] & graded
-        hit = fired & truth_dead
-        print("  {:<28} {:>7} {:>9.1f}% {:>8.1f}%".format(
-            name, int(fired.sum()),
-            100.0 * hit.sum() / max(1, fired.sum()),
-            100.0 * hit.sum() / max(1, truth_dead.sum())))
-
-    fired = total & graded
-    hit = fired & truth_dead
-    print("  {:<28} {:>7} {:>9.1f}% {:>8.1f}%".format(
-        "ALL (union)", int(fired.sum()),
-        100.0 * hit.sum() / max(1, fired.sum()),
-        100.0 * hit.sum() / max(1, truth_dead.sum())))
-    print("\n  baseline_smooth50 for comparison:  precision 65.7%  recall 21.4%")
-
-    print("\n  dead stretches found in the graded window:")
-    for start, stop in _runs_of(total & graded):
-        overlap = truth_dead[start:stop].mean()
-        print("    {:>6} - {:>6}  {:5.1f} s   {:5.1f}% truly dead".format(
-            start, stop, (stop - start) / 25.0, 100.0 * overlap))
-    print("\n  true dead stretches, for comparison:")
-    for start, stop in _runs_of(truth_dead):
-        found = total[start:stop].mean()
-        print("    {:>6} - {:>6}  {:5.1f} s   {:5.1f}% detected".format(
-            start, stop, (stop - start) / 25.0, 100.0 * found))
+        if name in parts:
+            fired = parts[name] & graded
+            print("  {:<28} {:>8} {:>7.1f}%".format(name, int(fired.sum()),
+                                                   100.0 * fired.sum() / graded.sum()))
+    stretches = _runs_of(total & graded)
+    print("  {:<28} {:>8} {:>7.1f}%   {} stretches, {} restarts".format(
+        "ALL (union)", int((total & graded).sum()), 100.0 * (total & graded).sum() / graded.sum(),
+        len(stretches), len(restarts)))

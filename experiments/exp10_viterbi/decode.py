@@ -6,7 +6,7 @@ Why a global decoder
 --------------------
 Every earlier experiment decides a switch locally: once the challenger has been nearer by a
 margin for k frames, possession changes. That rule has one knob for two different jobs. Set it
-strict and real 1-2 s possessions (interceptions, clearances, which the official labels count)
+strict and real 1-2 s possessions (interceptions and clearances, which do count as possessions)
 are merged into the incumbent; set it loose and every press becomes a flicker.
 
 Viterbi looks at the whole half at once and picks the single label sequence with the best total

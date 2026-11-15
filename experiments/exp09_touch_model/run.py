@@ -8,8 +8,7 @@ without the match being scored. The incumbent (exp08's possession values, exp02'
 runs on the identical degraded inputs, so the comparison is paired per (match, seed).
 
 The decode values (tau, fallback length, minimum possession) are picked on six matches and scored
-on the seventh. They are adopted only if the held-out gain over exp08 is larger than seed noise
-(PLAN.md protocol).
+on the seventh. They are adopted only if the held-out gain over exp08 is larger than seed noise.
 """
 
 import argparse

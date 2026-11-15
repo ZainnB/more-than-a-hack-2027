@@ -1,6 +1,6 @@
 """Move each possession boundary onto the event that caused it.
 
-    python experiments/exp04_boundary_timing/refine.py --report
+    python experiments/exp04_boundary_timing/refine.py      # how many boundaries each mode moves
 
 Why timing and not counting
 ---------------------------
@@ -10,10 +10,9 @@ is charged twice, once as a miss and once as a spurious. Suppressing spurious sp
 tightening a threshold would delete the overlapping ones too; moving them lifts both counts at
 once.
 
-And the problem is spread, not lag. Matched against the hand labels, exp03's transitions sit at a
-median of **-4 frames** -- essentially unbiased -- with a 10th-to-90th percentile range of
-**-72 to +33 frames**. There is nothing to correct with a constant offset. Only 32 of 79 true
-transitions have a prediction within 4 s at all.
+And the problem is spread, not lag: a boundary dated to a threshold crossing is unbiased on
+average but lands anywhere within a couple of seconds, so there is nothing to correct with a
+constant offset.
 
 What decides a boundary now
 ---------------------------
@@ -163,30 +162,18 @@ def _old_or(codes, lo):
 
 
 if __name__ == '__main__':
-    sys.path.insert(0, os.path.join(ROOT, "evaluation"))
-    sys.path.insert(0, os.path.join(ROOT, "validation"))
-    import possession_metrics as pm  # noqa: E402
-    import compare  # noqa: E402
-
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--report", action="store_true")
-    args = parser.parse_args()
-
+    parser.parse_args()
     try:
         from . import run as run04
     except ImportError:
         import run as run04
-
     for mode in ("none", "crossing", "touch"):
-        labels, detail = run04.build_labels(mode=mode)
+        _labels, detail = run04.build_labels(mode=mode)
         moves = detail["moves"]
-        pred = pm.label_codes(labels)
-        r = compare.summarise(compare.ground_truths()["all20"], pred)
         anchors = {}
         for _old, _new, anchor in moves:
             anchors[anchor] = anchors.get(anchor, 0) + 1
         shifts = [abs(n - o) for o, n, _a in moves]
-        print("mode={:<9} moved {:>3} boundaries {:<22} median shift {:>4} fr   "
-              "spellF1 {:.4f}  macroF1 {:.4f}".format(
-                  mode, len(moves), str(anchors), int(np.median(shifts)) if shifts else 0,
-                  r["spellF1"], r["macroF1"]))
+        print("mode={:<9} moved {:>3} boundaries {:<22} median shift {:>4} frames".format(
+            mode, len(moves), str(anchors), int(np.median(shifts)) if shifts else 0))

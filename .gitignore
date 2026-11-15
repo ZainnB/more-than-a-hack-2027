@@ -1,85 +1,36 @@
-# ---------------------------------------------------------------------------------------------
-# This repository is public. The full-match ground truth is not.
-#
-# Everything below either is a private asset, would leak the answer, or is generated output. The
-# history of this repo is new, so anything committed once is committed forever -- when in doubt,
-# add it here first and take it out later.
-# ---------------------------------------------------------------------------------------------
+# This repository is public; the match data and anything derived from it are not.
 
-# -- private ground truth ----------------------------------------------------------------------
-# The public ground truth is evaluation/gt/*_possession_gt_public.csv and is committed on purpose.
-# The full-match files below are graded over all 158857 frames and must never be published.
-*_possession_gt.csv
-*_possession_gt_meta.json
-*_possession_gt_reference.csv
-possession_by_frame.pkl
+# -- match data and external datasets ------------------------------------------------------------
+data/*
+!data/README.md
+*.mp4
 
-# -- submissions -------------------------------------------------------------------------------
-# Any file in results/ is a set of labels for the whole match. A perfect one is a copy of the
-# ground truth, so the folder ships empty and stays that way.
-evaluation/results/*.csv
-
-# ...with one deliberate exception. The baselines are computed from the ATD alone -- the same ATD
-# every enrolled participant has -- and never read a ground truth of any kind, so they carry no
-# information about the answer. They ship so that a fresh clone has something real to score.
-!evaluation/results/baseline_*.csv
-evaluation/reports/
-evaluation/scoreboard.csv
-
-# -- hand-annotated validation set ----------------------------------------------------------------
-# validation/labels/*.csv ARE committed: they are a few dozen boundary stamps each, they are our
-# own annotation rather than anyone's ground truth, and the validation story in the technical
-# document is only checkable if they are in the repository. RULES.md permits hand-labelled data
-# used to validate a model; what it forbids is a hand-labelled *submission*.
-#
-# The expanded 199319-row files are generated from them by validation/expand.py in a second, so
-# they are build output and stay out.
-validation/gt/
-
-# -- derived tracking ---------------------------------------------------------------------------
-# Cached feature arrays built from the ATD by experiments/*/features.py. These are a frame-level
-# tracking export in a different file format -- ball positions and per-team distances for all
-# 199319 frames -- so the terms that cover the bundle cover these too, and RULES.md is explicit
-# that derived data which would reconstruct the original must not be published. They rebuild from
-# the bundle in about two seconds, so there is no reason to keep them anyway.
-
+# -- derived arrays ------------------------------------------------------------------------------
+# Caches built from the tracking (positions, distances, audio features). A frame-level export of
+# the match in another format, so the data terms cover them too. They rebuild from the bundle.
 experiments/*/cache/
 *.npy
 *.npz
 
-# -- gated data --------------------------------------------------------------------------------
-# data/ is committed empty, with only its README, so the folder participants are told to unpack
-# into actually exists in a fresh clone. Everything they put in it stays out of git.
-data/*
-!data/README.md
+# -- labels for the match ------------------------------------------------------------------------
+# A possession file is a full set of labels for the match; reproduce.py regenerates it.
+submission/*.csv
+evaluation/results/*.csv
+# ...except the organisers' four baselines, which they commit on purpose: they read the ATD
+# alone, never a ground truth, so they carry no information about the answer.
+!evaluation/results/baseline_*.csv
+evaluation/reports/
+evaluation/scoreboard.csv
+*_possession_gt.csv
+*_possession_gt_meta.json
+*_possession_gt_reference.csv
 
-*.mp4
-*.gzip
-*.pl3container
-
-# -- internal documents ---------------------------------------------------------------------------
-# OVERVIEW.md -- the institutional description of the competition -- IS committed. It is the only
-# place that explains why the format changed from 2026, and a document like that circulating by
-# email is exactly the artifact README.md's "anything you were sent earlier is superseded" line
-# exists to prevent. Versioned next to what it describes, it cannot drift out of sight.
-#
-# The 2026 edition's documents were moved to ../mtah2027-organizers/archive-2026/ -- they describe
-# a different competition and belong with the organiser tooling, not in this repository.
-#
-# *.pdf stays as insurance: internal decks and proposals have a habit of landing in the working
-# tree, and this repository is public.
-*.pdf
-
-# Organiser tooling lives in ../mtah2027-organizers, outside this repository. This line is
-# insurance against it being recreated in here by habit.
-organizers/
-
-# -- editors and build artifacts ---------------------------------------------------------------
-.idea/
-.vscode/
-__pycache__/
-*.py[cod]
+# -- environment ---------------------------------------------------------------------------------
 .venv/
 venv/
-env/
+__pycache__/
+*.py[cod]
 .DS_Store
+.idea/
+.vscode/
+*.pdf

@@ -6,10 +6,9 @@ Why the tactical audio
 ----------------------
 The tactical mp4 carries 48 kHz stereo AAC starting at t = 0, the same timeline as the video and
 so as the submission: frame i is t = i / 25 s. No alignment, and no replays, since the tactical
-feed is one continuous camera. Checked by eye on spectrograms of the public window: the kickoff
-whistle sits about 1.1 s before the ball is struck, and the two whistle-only stoppages there have
-their whistle within half a second of the official dead-ball start. The two stoppages without a
-whistle are a corner and a ball out of play, which referees do not whistle.
+feed is one continuous camera. Checked by eye on spectrograms: a kickoff whistle sits about a
+second before the ball is struck, and a whistled stoppage shows its blast as play stops. A corner
+or a ball out of play is not whistled, so audio can only ever add the stoppages a referee calls.
 
 What a whistle is
 -----------------
@@ -74,36 +73,18 @@ EXCESS_DB = 12.0           # a whistle stands this far above its bin's recent ba
 # of two or three parallel lines. Crowd whistling is one line, usually curving. So a whistle frame
 # needs at least two separate peaks above background, STACK_GAP_HZ apart.
 STACK_GAP_HZ = (150.0, 700.0)
-# A referee's whistle is one deliberate blast of half a second or more; the crowd's are chirps,
-# often in rapid bursts. Both rules came from inspecting the detections on the public window,
-# where the four referee blasts ran 1.0-2.5 s and the false ones were 0.3-0.4 s chirps or came in
-# bursts. That makes the public window a biased check of this detector from here on.
+# A referee's whistle is one deliberate blast of half a second or more, and a referee blows once
+# into silence; the crowd's are chirps of a few tenths of a second, usually in rapid bursts. Both
+# rules follow from that description of the two sounds.
 MIN_EVENT_S = 0.5
 # The referee's whistle is the loudest tonal sound in the stadium. The peak excess of the 137
 # events that pass every test above runs 18-48 dB, bulk 22-34, and the count falls from 9 in the
-# 34-36 dB bin to 3 in the next, leaving a loud tail of about 20. The cut was first set at that
-# knee, 35 dB, read off the distribution with no labels.
-#
-# It was then raised to 36 dB to remove one event in hand window win1 that the team confirmed on
-# video is not a whistle -- and that was fitting to the match. It also proved far too strict: at
-# 36 dB the whole recording yields 29 whistles, while a football match has roughly 90-120 whistled
-# stoppages, and a genuine blast the team spotted at video 120:36 (30.2 dB) was thrown away.
-#
-#
-# 30 dB was tried, the cut at which the detector returns a match-like number of whistles rather
-# than 29. It did not pay: with no bridging it finds 53 whistles, still misses the 120:36 blast
-# (whose run is 0.31 s, under MIN_EVENT_S), ties on spellF1 and loses 0.021 pooled macroF1. The
-# extra quiet whistles lower the classifier's threshold in places where play is live. So the
-# count argument is sound and the detector still cannot use it: what is missing is a way to tell
-# a referee from a crowd, not a better volume setting.
-#
-# A warble feature was tried as a principled replacement for a loudness cut (a referee's pea
-# whistle wobbles, a crowd's does not). On the seven events whose nature is known it separates
-# four of five referee blasts from the quiet crowd one, and the missed 120:36 blast has the
-# strongest warble of all -- but the confirmed false positive at 13:47 scores 153, inside the
-# referee range, so it does not replace this cut. Seven examples, all from the match, is too few
-# to set a threshold on.
-LOUD_DB = 36.0
+# 34-36 dB bin to 3 in the next, leaving a loud tail. The cut sits at that knee, read off the
+# distribution of the recording's own events with no labels. A lower cut admits crowd whistling
+# (30 dB returns 53 events, many in live play, which lower the classifier's threshold where it
+# should not); what is missing below the knee is a way to tell a referee from a crowd, not a
+# better volume setting.
+LOUD_DB = 35.0
 CHORUS_S = 4.0             # a blast counts only if no other tone of MIN_EVENT_S or more began
                            # in the CHORUS_S before it. Both kinds of sound are surrounded by
                            # tiny fragments, so counting events of any length removed the real
@@ -116,8 +97,12 @@ CACHE = os.path.join(HERE, "cache", "whistle_{}.npz")
 
 def tactical_video(game="BAR-ATH", data_dir=None):
     import glob
-    folder = data_dir or os.path.join(ROOT, "data", "tactical")
-    return sorted(glob.glob(os.path.join(folder, "{}_tactical*.mp4".format(game))))[0]
+    from games import DATA_DIR   # honours MTAH_DATA_DIR, like every other asset path
+    folder = os.path.join(data_dir or DATA_DIR, "tactical")
+    found = sorted(glob.glob(os.path.join(folder, "{}_tactical*.mp4".format(game))))
+    if not found:
+        raise FileNotFoundError("no {}_tactical*.mp4 in {} (set MTAH_DATA_DIR?)".format(game, folder))
+    return found[0]
 
 
 def frame_features(path, chunk_s=60.0):

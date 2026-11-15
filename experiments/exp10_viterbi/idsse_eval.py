@@ -15,8 +15,8 @@ Nothing here reads the provided match. The loop:
   4. Every grid configuration (config.GRID) is decoded and scored with the repo's scorer.
   5. Leave-one-match-out: for each match, pick the best configuration on the other six (mean
      spellF1, macroF1 breaks ties) and score it on the seventh. The held-out gains over exp08,
-     with their seed-to-seed spread, are what decide whether exp10 is adopted (PLAN.md: change
-     only on an IDSSE gain larger than seed noise).
+     with their seed-to-seed spread, are what decide whether exp10 is adopted (change only on
+     an IDSSE gain larger than seed noise).
   6. The value that ships is the best on all seven, the same rule exp06 and exp09 used.
 
 Smart Tagging does not exist on IDSSE, so its relief is off here and stays a priori.

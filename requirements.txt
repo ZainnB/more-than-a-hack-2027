@@ -1,10 +1,14 @@
-# Everything the evaluation needs. Deliberately two lines.
+# Pinned to the versions the submission was built with (Python 3.12).
 #
-# The scorer is dependency-light on purpose: no sklearn, no torch, nothing that pins a Python
-# version. It runs under 3.8 and 3.11 alike and produces identical output, so "it scored
-# differently on my machine" is not a conversation anyone has to have.
+#     python3.12 -m venv .venv && . .venv/bin/activate
+#     pip install -r requirements.txt
 #
-# Optional tooling -- the ATD loader and anything that opens the video -- lives in
-# requirements-starter.txt.
-numpy
-pandas
+# numpy and pandas run the pipeline and the scorer. PyAV decodes the tactical recording's audio for
+# the referee's whistle; it bundles its own FFmpeg, so no system install is needed.
+numpy==2.5.4
+pandas==3.0.6
+av==19.0.2
+
+# Optional, not needed to reproduce the submission: experiments/exp07_team_colour/colour.py reads
+# video frames with opencv-python==5.0.0.93. Never import it in the same process as PyAV -- the two
+# bundle different FFmpeg builds.

@@ -13,8 +13,8 @@ Why these features
 ------------------
 Each one answers a question the raw tracking does not answer directly:
 
-  ball_x, ball_y    is the ball on the pitch at all? The hard [0, 1] boundary is the single
-                    highest-precision dead-ball signal in the data (98.1%).
+  ball_x, ball_y    is the ball on the pitch at all? The hard [0, 1] boundary is the most
+                    reliable dead-ball signal in the data.
   d_home, d_away    not "who is nearest" but *by how much*. The margin between them is the
                     confidence of the team call, and it is what the hysteresis gates on.
   n_home_r, n_away_r  how contested the ball is. Measured as a dead-ball signal and rejected --

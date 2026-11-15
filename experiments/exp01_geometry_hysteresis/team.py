@@ -1,14 +1,13 @@
 """Decide which team is in possession, by holding a state rather than classifying each frame.
 
-    python experiments/exp01_geometry_hysteresis/team.py      # measure it on the public GT
+    python experiments/exp01_geometry_hysteresis/team.py      # possession summary, label-free
 
 What this replaces
 ------------------
 starter/baseline.py answers "who has the ball?" once per frame, independently, as "whoever is
 nearest to it", and then smooths the answer with a majority vote. The smoothing is the only thing
-standing between that and a flickering mess, and it is a single blunt knob: at +/-0 the baseline
-reports 131 possessions in a match that had around 17 in five minutes, and at +/-125 it reports 16
-but loses the short ones.
+standing between that and a flickering mess, and it is a single blunt knob: narrow, and it
+reports several times too many possessions; wide, and it loses the short ones entirely.
 
 The problem is not the smoothing width. It is that a possession is a *state* and the baseline has
 none. So this module holds one, and changes it only on evidence:
@@ -21,15 +20,9 @@ Both conditions come out of CHALLENGE.md rather than out of a sweep. The margin 
 player half a metre nearer to the ball than an opponent has not controlled it. The duration is
 there because CHALLENGE.md's own proxy for control is "a player keeps the ball for a few seconds".
 
-Measured on the public window, against nearest-player's 0.7784 team accuracy and 128 possessions:
-
-    margin >= 1.0 m                 0.8078    86 possessions
-    margin >= 2.0 m                 0.8189    66
-    margin >= 2.0 m, k = 25         0.8627    16        <- the configured default
-    margin >= 1.0 m, k = 50         0.8942     9        (over-merged, only 9 of 17 survive)
-
-The margin is a real confidence signal and not a tuning knob: on frames where nearest-player gets
-the team wrong, the median |d_home - d_away| is 1.78 m, and where it gets it right, 4.06 m.
+The margin is a confidence signal rather than a tuning knob: the two teams' nearest players are
+far apart when one of them plainly has the ball, and close together exactly when the call is a
+coin toss. Both values are set on external data (exp06), never on this match.
 
 Why the ball going missing is not a dead ball
 ---------------------------------------------
@@ -178,54 +171,20 @@ def possession_state(features, dead, votes=None, blocks=None, game=GAME,
 
 
 if __name__ == '__main__':
-    import possession_metrics as pm
     import deadball
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--gt", default=os.path.join(
-        ROOT, "evaluation", "gt", "BAR-ATH_possession_gt_public.csv"))
-    parser.add_argument("--sweep", action="store_true",
-                        help="print a margin/k grid instead of the configured value alone")
-    args = parser.parse_args()
+    parser.parse_args()
 
     features = feat.load()
     dead, _parts, _restarts = deadball.dead_mask(features)
-    votes = tag_team_votes(features)
-
-    gt = pm.label_codes(pm.read_label_csv(args.gt))
-    runs = pm.valid_runs(gt)
-    graded = np.zeros(len(gt), dtype=bool)
-    for start, stop in runs:
-        graded[start:stop] = True
-    alive = graded & ((gt == pm.H) | (gt == pm.A))
-
-    def score(margin_m, k_frames):
-        codes = possession_state(features, dead, votes, margin_m=margin_m, k_frames=k_frames)
-        answered = alive & (codes >= 0)
-        correct = (codes[answered] == gt[answered]).mean() if answered.sum() else 0.0
-        labels = np.where(dead, pm.D, np.where(codes == HOME, pm.H,
-                                               np.where(codes == AWAY, pm.A, pm.X)))
-        spells = pm.possession_spells(labels.astype(np.int8), runs)
-        return correct, int(answered.sum()), len(spells)
-
-    print("team accuracy on GT-alive frames, and possessions produced in the graded window")
-    print("  the public window has 17 possessions; nearest-player alone scores 0.7784 with 128\n")
-
-    if args.sweep:
-        print("  {:>8} {:>4} {:>10} {:>8} {:>12}".format("margin", "k", "accuracy", "frames",
-                                                         "possessions"))
-        for margin_m in (0.0, 1.0, 2.0, 3.0):
-            for k_frames in (1, 12, 25, 50):
-                correct, answered, spells = score(margin_m, k_frames)
-                flag = "  <- configured" if (margin_m == config.MARGIN_M
-                                             and k_frames == config.K_FRAMES) else ""
-                print("  {:>8.1f} {:>4} {:>10.4f} {:>8} {:>12}{}".format(
-                    margin_m, k_frames, correct, answered, spells, flag))
-        print("\n  Do not read this grid as a leaderboard. 17 possessions cannot rank 16 cells,")
-        print("  and EVALUATION.md shows a single hyperparameter picked this way choosing wrong.")
-        print("  It is here to check the configured value is not perched on a cliff.")
-    else:
-        correct, answered, spells = score(config.MARGIN_M, config.K_FRAMES)
-        print("  margin {:.1f} m, k = {} frames".format(config.MARGIN_M, config.K_FRAMES))
-        print("    team accuracy  {:.4f}  over {} graded alive frames".format(correct, answered))
-        print("    possessions    {}".format(spells))
+    codes = possession_state(features, dead, tag_team_votes(features))
+    graded = np.zeros(len(dead), dtype=bool)
+    for _half, first, last in half_video_blocks(GAME):
+        graded[first:last + 1] = True
+    alive = graded & ~dead
+    changes = int(np.sum((codes[1:] != codes[:-1]) & alive[1:] & alive[:-1]
+                         & (codes[1:] >= 0) & (codes[:-1] >= 0)))
+    print("margin {:.1f} m, k = {} frames: team answered on {:.1%} of live frames, {} changes of "
+          "possession".format(config.MARGIN_M, config.K_FRAMES,
+                              float(np.mean(codes[alive] >= 0)), changes))

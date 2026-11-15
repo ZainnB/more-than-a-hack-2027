@@ -1,21 +1,10 @@
 """Touch-gated possession: the ball changes hands at a touch, and the change is dated to it.
 
-**As shipped, the touch path is OFF** (config.USE_TOUCH) and only the fallback path runs, at 2 s,
-backdated. That was the outcome of measuring this module on 20 annotated minutes: backdating and
-the stricter fallback improved pooled spellF1 from 0.328 (exp01) to 0.529, while the touch path
-as planned took it back down to 0.356. README.md has the full ablation. The design below is what
-was planned, kept intact so the measurement can be re-run.
-
-What changes from exp01
------------------------
-exp01 concedes possession once the opposition has been nearer by 2 m for 25 consecutive frames,
-and labels the change at the *end* of that second. On the 15-minute hand-annotated validation set
-that produced two measurable failures:
-
-  - flip-backs. 14 possessions of ~2 s sandwiched between the other team's, almost all wholly
-    wrong in the hand labels: a presser gets within 2 m for a second, is credited with the ball,
-    and loses it again. Nobody touched it.
-  - lateness. Every change is reported a second after the evidence started.
+Possession changes in one of two ways, and both are backdated to where the evidence began, so
+demanding certainty costs no latency. A frequent failure of nearest-player rules is the
+flip-back: a presser gets within 2 m for a second, is credited with the ball, and loses it again,
+though nobody touched it. Gating changes on touches, and making the touchless fallback demand
+sustained evidence, is the answer to it.
 
 This module gates the change on a touch and backdates it:
 
@@ -28,8 +17,8 @@ This module gates the change on a touch and backdates it:
 
   2. FALLBACK PATH. The touch detector finds ~2000 touches and the ball is untracked on 43% of
      frames, so many real changes have no detected touch. Without a fallback possession would
-     stick to one team. The fallback is exp01's rule made stricter (3 s, not 1 s, because the
-     flip-backs last up to ~5 s) and backdated to the start of the streak.
+     stick to one team. The fallback is exp01's rule, made stricter (K_FALLBACK_FRAMES of
+     sustained evidence) and backdated to the start of the streak.
 
   3. A ball in flight is never evidence. Above IN_FLIGHT_SPEED_MPS with no touch, whoever stands
      under it did not touch it -- the research note's answer to having no z coordinate.
@@ -96,7 +85,7 @@ def possession_state(features, kinematics, dead, touches, touch_team, contested,
     """Per-frame HOME / AWAY / NOBODY. `dead` frames stay NOBODY; the caller writes D there.
 
     Also returns a per-frame record of *why* possession changed -- "touch" or "fallback" -- which
-    is what lets the validation compare say which path is earning its keep.
+    shows which path is doing the switching.
     """
     blocks = half_video_blocks(game) if blocks is None else blocks
     ev, nearest, has_answer = evidence(features, kinematics, touches)

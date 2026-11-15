@@ -1,6 +1,6 @@
 """The broadcast recording's ball, moved onto the tactical timeline, to fill the tactical ball's gaps.
 
-    python experiments/exp10_convention/broadcast.py            # align, fill, report (label-free)
+    python experiments/exp11_convention/broadcast.py            # align, fill, report (label-free)
 
 The broadcast ATD is provided input (DATA.md: "an optional extra input, not synchronised"). The
 two recordings are the same match on two clocks. Within a half the broadcast clock runs at the
@@ -18,7 +18,7 @@ A broadcast ball fills a tactical frame only when all of these hold:
   - the filled stretch joins the tactical ball: at the last tactical frame before it or the first
     after it (whichever exist with a broadcast ball too), the two are within AGREE_M. A first
     version without this filled stretches whose edges were 8 m or more out on 10% of them.
-The edge distances that survive are kept (`edge_err`), so tune10.py can give simulated fills
+The edge distances that survive are kept (`edge_err`), so tune11.py can give simulated fills
 errors of the same size.
 Thresholds are set a priori: AGREE_M is about three times the measured agreement (0.7-1.0 m
 median per 5000-frame chunk); LOCAL_S is long enough to span a typical tactical gap edge.

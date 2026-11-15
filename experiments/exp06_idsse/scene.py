@@ -11,8 +11,7 @@ is built the same way so the same scorer and the same pipeline run on it unchang
     ground truth, so valid_runs() splits them exactly as it does at the real half time.
 
 Everything is in metres from the pitch centre. Ground truth is the IDSSE flags: D where
-BallStatus is 0, otherwise H or A from BallPossession (1 home, 2 away). See day1_check.py for how
-that compares with the public ground truth.
+BallStatus is 0, otherwise H or A from BallPossession (1 home, 2 away).
 """
 
 import argparse

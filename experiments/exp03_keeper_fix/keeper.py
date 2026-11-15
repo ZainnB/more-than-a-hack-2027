@@ -2,11 +2,10 @@
 
     python experiments/exp03_keeper_fix/keeper.py --report
 
-The bug, as found by hand
--------------------------
-While annotating, Zain noticed the home keeper drawn in the away team's colour on several
-occasions -- including one where the ball was passed back to him, which a naive reading would
-score as a change of possession. He correctly did not label it as one.
+The bug
+-------
+The home keeper is sometimes drawn in the away team's colour -- including when the ball is passed
+back to him, which a naive reading scores as a change of possession.
 
 The tracking metadata is not at fault. It assigns each of the 46 slots a team for the whole match,
 and averaged over the match both keepers are assigned correctly:

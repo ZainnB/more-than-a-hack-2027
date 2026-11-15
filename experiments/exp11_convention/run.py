@@ -1,10 +1,10 @@
-"""exp10 on the provided match: exp08, with the broadcast recording's ball filling the tactical gaps.
+"""exp11 on the provided match: exp08, with the broadcast recording's ball filling the tactical gaps.
 
-    python experiments/exp10_convention/run.py                    # -> evaluation/results/exp10.csv
-    python experiments/exp10_convention/run.py --values retuned   # + the re-tune (not adopted)
-    python experiments/exp10_convention/run.py --no-fill          # = exp08, byte for byte
+    python experiments/exp11_convention/run.py                    # -> evaluation/results/exp11.csv
+    python experiments/exp11_convention/run.py --values retuned   # + the re-tune (not adopted)
+    python experiments/exp11_convention/run.py --no-fill          # = exp08, byte for byte
 
-The possession layer keeps exp08's values: the re-tune for controlled possession (tune10.py) won
+The possession layer keeps exp08's values: the re-tune for controlled possession (tune11.py) won
 clearly on SkillCorner but not beyond twice its standard error on relabelled IDSSE, so by the
 rule written before the grid ran, the incumbent stays.
 
@@ -37,10 +37,10 @@ from exp04_boundary_timing import run as run04  # noqa: E402
 from baseline import write_submission  # noqa: E402
 from games import GAME, GAMES, half_video_blocks  # noqa: E402
 
-DEFAULT_OUT = os.path.join(ROOT, "evaluation", "results", "exp10.csv")
+DEFAULT_OUT = os.path.join(ROOT, "evaluation", "results", "exp11.csv")
 FEATURES_CACHE = os.path.join(HERE, "cache", "features_filled_{}.npz")
 
-# "retuned" is tune10.py's choice (grid "ext", interior optimum): SkillCorner +0.075 held out,
+# "retuned" is tune11.py's choice (grid "ext", interior optimum): SkillCorner +0.075 held out,
 # 20/20; relabelled IDSSE +0.017 (se 0.009), 5/7 -- under the 2-se bar, so not adopted.
 VALUES = {"exp08": {"margin_m": 1.0, "k_fallback": 75, "use_touch": True,
                     "min_possession_s": 0.3},
